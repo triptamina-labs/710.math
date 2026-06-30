@@ -84,6 +84,9 @@ export function mount(container: HTMLElement) {
 
   function tLabel() { return tUnit === 'C' ? '°C' : tUnit === 'F' ? '°F' : 'K'; }
 
+  const hiddenSeries = new Set<string>();
+  const legendPointsStack = container.querySelector('.legend-stack:last-child') as HTMLElement;
+
   function update() {
     const xProp = parseFloat(gSlider.value) / 100;
     const tempC = parseFloat(tSlider.value);
@@ -119,7 +122,10 @@ export function mount(container: HTMLElement) {
 
     const toPairs = (arr: { x: number; y: number }[]): [number, number][] => arr.map(p => [p.x, p.y]);
 
+    const isVisible = (name: string) => !hiddenSeries.has(name);
+
     if (currentTab === 'vapor') {
+      legendPointsStack.style.display = '';
       const ts = chem.linspace(-50, 150, 150);
       const propCurve = ts.filter(t => t <= chem.PROPANE_CRIT.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(chem.vaporPressureBar(chem.PROPANE_ANTOINE, t)) }));
       const isobCurve = ts.filter(t => t <= chem.ISOBUTANE_CRIT.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, t)) }));
@@ -129,15 +135,16 @@ export function mount(container: HTMLElement) {
         yAxis: { name: `Presión (${pUnit})`, nameTextStyle: { color: CHART_TICK } },
         xAxis: { name: `Temperatura (${tLabel()})`, nameTextStyle: { color: CHART_TICK } },
         series: [
-          { name: 'Propano', type: 'line', data: toPairs(propCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
-          { name: 'Isobutano', type: 'line', data: toPairs(isobCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
-          { name: 'Pc Gases', type: 'scatter', data: [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]], symbol: 'diamond', symbolSize: 10, itemStyle: { color: CHART_TICK } },
-          { name: 'Mezcla', type: 'line', data: toPairs(mixCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
-          { name: 'Pc Mezcla', type: 'scatter', data: [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]], symbol: 'star', symbolSize: 14, itemStyle: { color: MIX_LINE } },
-          { name: 'Actual', type: 'scatter', data: [[convertT(tempC), pConverted]], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
+          { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: 'diamond', symbolSize: 10, itemStyle: { color: CHART_TICK } },
+          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
+          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: 'star', symbolSize: 14, itemStyle: { color: MIX_LINE } },
+          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
-      });
+      }, { replaceMerge: ['series'] });
     } else {
+      legendPointsStack.style.display = 'none';
       const ts = chem.linspace(-50, 100, 150);
       const propCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) ?? 0 }));
       const isobCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) ?? 0 }));
@@ -147,17 +154,32 @@ export function mount(container: HTMLElement) {
         yAxis: { name: 'Densidad (g/mL)', nameTextStyle: { color: CHART_TICK } },
         xAxis: { name: `Temperatura (${tLabel()})`, nameTextStyle: { color: CHART_TICK } },
         series: [
-          { name: 'Propano', type: 'line', data: toPairs(propCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
-          { name: 'Isobutano', type: 'line', data: toPairs(isobCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
-          { name: 'Mezcla', type: 'line', data: toPairs(mixCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
-          { name: 'Actual', type: 'scatter', data: [[convertT(tempC), dens || 0]], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
+          { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
+          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), dens || 0]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
-      });
+      }, { replaceMerge: ['series'] });
     }
   }
 
   gSlider.oninput = update;
   tSlider.oninput = update;
+
+  // Legend toggle
+  container.querySelectorAll<HTMLElement>('.legend-toggle').forEach(el => {
+    el.onclick = () => {
+      const name = el.dataset.series!;
+      if (hiddenSeries.has(name)) {
+        hiddenSeries.delete(name);
+        el.classList.remove('off');
+      } else {
+        hiddenSeries.add(name);
+        el.classList.add('off');
+      }
+      update();
+    };
+  });
 
   (container.querySelector('#btn-tab-vapor') as HTMLElement).onclick = (e) => {
     currentTab = 'vapor';

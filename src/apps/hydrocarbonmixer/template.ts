@@ -65,15 +65,15 @@ export const mixerTemplate = `
         <div class="legend-group">
           <div class="legend-stack">
             <div class="legend-stack-title">Curvas</div>
-            <div class="legend-item"><span class="legend-line dashed" style="border-color: rgba(239, 68, 68, 0.6)"></span> <span>Propano</span></div>
-            <div class="legend-item"><span class="legend-line dashed" style="border-color: rgba(59, 130, 246, 0.6)"></span> <span>Isobutano</span></div>
-            <div class="legend-item"><span class="legend-line thick" style="border-color: #5b9bf5"></span> <span>Mezcla</span></div>
+            <div class="legend-item legend-toggle" data-series="Propano"><span class="legend-line dashed" style="border-color: rgba(239, 68, 68, 0.6)"></span> <span>Propano</span></div>
+            <div class="legend-item legend-toggle" data-series="Isobutano"><span class="legend-line dashed" style="border-color: rgba(59, 130, 246, 0.6)"></span> <span>Isobutano</span></div>
+            <div class="legend-item legend-toggle" data-series="Mezcla"><span class="legend-line thick" style="border-color: #5b9bf5"></span> <span>Mezcla</span></div>
           </div>
           <div class="legend-stack">
             <div class="legend-stack-title">Puntos</div>
-            <div class="legend-item"><span class="legend-marker" style="background: #8b8d94"></span> <span>Pc Gases</span></div>
-            <div class="legend-item"><span class="legend-marker" style="background: #5b9bf5"></span> <span>Pc Mezcla</span></div>
-            <div class="legend-item"><span class="legend-marker" style="background: #fff"></span> <span>Actual</span></div>
+            <div class="legend-item legend-toggle" data-series="Pc Gases"><span class="legend-marker" style="background: #8b8d94"></span> <span>Pc Gases</span></div>
+            <div class="legend-item legend-toggle" data-series="Pc Mezcla"><span class="legend-marker" style="background: #5b9bf5"></span> <span>Pc Mezcla</span></div>
+            <div class="legend-item legend-toggle" data-series="Actual"><span class="legend-marker" style="background: #fff"></span> <span>Actual</span></div>
           </div>
         </div>
       </div>

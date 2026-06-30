@@ -169,8 +169,10 @@ export function mount(container: HTMLElement) {
     } else {
       legendPointsStack.style.display = 'none';
       const ts = chem.linspace(-50, 100, 150);
-      const propCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
-      const isobCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+      const propC = chem.PROPANE_CRIT.Tc - 273.15;
+      const isobC = chem.ISOBUTANE_CRIT.Tc - 273.15;
+      const propCurve = ts.filter(t => t <= propC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+      const isobCurve = ts.filter(t => t <= isobC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
       const mixCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) })).filter(p => p.y != null) as { x: number; y: number }[];
 
       chart.setOption({

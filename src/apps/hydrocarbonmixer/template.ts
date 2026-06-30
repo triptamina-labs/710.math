@@ -54,7 +54,7 @@ export const mixerTemplate = `
 
   <main class="chart-area card">
     <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; background: var(--bg); padding: 4px; border-radius: 8px; width: fit-content;">
-       <button class="tab-btn active" id="btn-tab-vapor">Presión Vapor</button>
+       <button class="tab-btn active" id="btn-tab-vapor">Presión de Vapor</button>
        <button class="tab-btn" id="btn-tab-density">Densidad</button>
     </div>
     <div class="chart-container">

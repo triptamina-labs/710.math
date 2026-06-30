@@ -64,6 +64,7 @@ export function mount(container: HTMLElement) {
     tooltip: {
       ...TOOLTIP_STYLE,
       trigger: 'axis',
+      axisPointer: { type: 'none' },
       formatter(params: any) {
         const m = params[0]?.value?.[0] ?? 0;
         let html = `<div style="font-weight:600;margin-bottom:4px">${Math.round(m)} min</div>`;

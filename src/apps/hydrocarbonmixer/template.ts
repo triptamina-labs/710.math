@@ -58,7 +58,7 @@ export const mixerTemplate = `
        <button class="tab-btn" id="btn-tab-density">Densidad</button>
     </div>
     <div class="chart-container">
-      <canvas id="chart"></canvas>
+      <div id="chart"></div>
     </div>
   </main>
 </div>

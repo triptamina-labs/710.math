@@ -1,6 +1,14 @@
-import { Chart } from 'chart.js';
+import { echarts } from '../../chart-defaults';
 import * as chem from './chemistry';
 import { mixerTemplate } from './template';
+
+const TOOLTIP_STYLE = {
+  backgroundColor: '#1e2027',
+  borderColor: '#2a2d35',
+  borderWidth: 1,
+  textStyle: { color: '#e4e5e7', fontSize: 12 },
+  extraCssText: 'border-radius: 6px; padding: 10px;',
+} as const;
 
 const MIX_LINE = '#5b9bf5';
 const PROPANE_COLOR = 'rgba(239, 68, 68, 0.4)';
@@ -12,32 +20,50 @@ const CHART_AXIS_BORDER = '#3f3f46';
 export function mount(container: HTMLElement) {
   container.innerHTML = mixerTemplate;
 
-  const canvas = container.querySelector('#chart') as HTMLCanvasElement;
+  const chartDom = container.querySelector('#chart') as HTMLDivElement;
   let currentTab: 'vapor' | 'density' = 'vapor';
   let pUnit: 'bar' | 'psi' | 'kPa' | 'atm' = 'psi';
   let tUnit: 'C' | 'F' | 'K' = 'C';
   let threshCaution = 150;
   let threshDanger = 250;
 
-  const chart = new Chart(canvas, {
-    type: 'scatter',
-    data: { datasets: [] },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 200 },
-      scales: {
-        x: { type: 'linear', grid: { color: CHART_GRID }, ticks: { color: CHART_TICK }, border: { color: CHART_AXIS_BORDER } },
-        y: { type: 'linear', grid: { color: CHART_GRID }, ticks: { color: CHART_TICK }, border: { color: CHART_AXIS_BORDER } }
+  const chart = echarts.init(chartDom);
+
+  chart.setOption({
+    animation: true,
+    animationDuration: 200,
+    grid: { left: 55, right: 20, top: 40, bottom: 40 },
+    legend: {
+      show: true,
+      top: 0,
+      textStyle: { color: CHART_TICK, fontSize: 10 },
+      itemWidth: 10,
+      itemHeight: 10,
+    },
+    tooltip: {
+      ...TOOLTIP_STYLE,
+      trigger: 'item',
+      formatter(params: any) {
+        const x = params.value?.[0];
+        const y = params.value?.[1];
+        if (x == null || y == null) return '';
+        return `<div style="font-weight:600;margin-bottom:4px">${params.seriesName}</div>` +
+          `<div>x: ${Number(x).toFixed(1)}</div><div>y: ${Number(y).toFixed(2)}</div>`;
       },
-      plugins: {
-        legend: {
-          display: true,
-          position: 'top',
-          labels: { color: CHART_TICK, font: { size: 10 }, boxWidth: 10, padding: 8, usePointStyle: true }
-        }
-      }
-    }
+    },
+    xAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: CHART_GRID } },
+      axisLabel: { color: CHART_TICK },
+      axisLine: { lineStyle: { color: CHART_AXIS_BORDER } },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: CHART_GRID } },
+      axisLabel: { color: CHART_TICK },
+      axisLine: { lineStyle: { color: CHART_AXIS_BORDER } },
+    },
+    series: [],
   });
 
   const gSlider = container.querySelector('#g-slider') as HTMLInputElement;
@@ -95,41 +121,43 @@ export function mount(container: HTMLElement) {
       badge.textContent = 'PELIGRO'; badge.style.backgroundColor = 'rgba(239, 68, 68, 0.1)'; badge.style.color = '#ef4444';
     }
 
+    const toPairs = (arr: { x: number; y: number }[]): [number, number][] => arr.map(p => [p.x, p.y]);
+
     if (currentTab === 'vapor') {
       const ts = chem.linspace(-50, 150, 150);
       const propCurve = ts.filter(t => t <= chem.PROPANE_CRIT.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(chem.vaporPressureBar(chem.PROPANE_ANTOINE, t)) }));
       const isobCurve = ts.filter(t => t <= chem.ISOBUTANE_CRIT.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, t)) }));
       const mixCurve = ts.filter(t => t <= crit.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(xProp * chem.vaporPressureBar(chem.PROPANE_ANTOINE, t) + (1 - xProp) * chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, t)) }));
-      
-      chart.data.datasets = [
-        { label: 'Propano', data: propCurve, borderColor: PROPANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Isobutano', data: isobCurve, borderColor: ISOBUTANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Pc Gases', data: [
-            { x: convertT(chem.PROPANE_CRIT.Tc - 273.15), y: convertP(chem.PROPANE_CRIT.Pc) },
-            { x: convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), y: convertP(chem.ISOBUTANE_CRIT.Pc) }
-          ], backgroundColor: CHART_TICK, pointRadius: 5, pointStyle: 'rectRot' },
-        { label: 'Mezcla', data: mixCurve, borderColor: MIX_LINE, showLine: true, pointRadius: 0, borderWidth: 3, tension: 0.3 },
-        { label: 'Pc Mezcla', data: [{ x: convertT(crit.Tc - 273.15), y: convertP(crit.Pc) }], backgroundColor: MIX_LINE, pointRadius: 8, pointStyle: 'star' },
-        { label: 'Actual', data: [{ x: convertT(tempC), y: pConverted }], backgroundColor: '#fff', pointRadius: 6, pointStyle: 'circle', order: -1 }
-      ] as any;
-      chart.options.scales!['y']!.title = { display: true, text: `Presión (${pUnit})`, color: CHART_TICK };
-      chart.options.scales!['x']!.title = { display: true, text: `Temperatura (${tLabel()})`, color: CHART_TICK };
+
+      chart.setOption({
+        yAxis: { name: `Presión (${pUnit})`, nameTextStyle: { color: CHART_TICK } },
+        xAxis: { name: `Temperatura (${tLabel()})`, nameTextStyle: { color: CHART_TICK } },
+        series: [
+          { name: 'Propano', type: 'line', data: toPairs(propCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Isobutano', type: 'line', data: toPairs(isobCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Pc Gases', type: 'scatter', data: [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]], symbol: 'diamond', symbolSize: 10, itemStyle: { color: CHART_TICK } },
+          { name: 'Mezcla', type: 'line', data: toPairs(mixCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
+          { name: 'Pc Mezcla', type: 'scatter', data: [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]], symbol: 'star', symbolSize: 14, itemStyle: { color: MIX_LINE } },
+          { name: 'Actual', type: 'scatter', data: [[convertT(tempC), pConverted]], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
+        ],
+      }, true);
     } else {
       const ts = chem.linspace(-50, 100, 150);
-      const propCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) }));
-      const isobCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) }));
-      const mixCurve = ts.map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) }));
-      
-      chart.data.datasets = [
-        { label: 'Propano', data: propCurve, borderColor: PROPANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Isobutano', data: isobCurve, borderColor: ISOBUTANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Mezcla', data: mixCurve, borderColor: MIX_LINE, showLine: true, pointRadius: 0, borderWidth: 3, tension: 0.3 },
-        { label: 'Actual', data: [{ x: convertT(tempC), y: dens || 0 }], backgroundColor: '#fff', pointRadius: 6, pointStyle: 'circle', order: -1 }
-      ] as any;
-      chart.options.scales!['y']!.title = { display: true, text: 'Densidad (g/mL)', color: CHART_TICK };
-      chart.options.scales!['x']!.title = { display: true, text: `Temperatura (${tLabel()})`, color: CHART_TICK };
+      const propCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) ?? 0 }));
+      const isobCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) ?? 0 }));
+      const mixCurve = ts.map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) ?? 0 }));
+
+      chart.setOption({
+        yAxis: { name: 'Densidad (g/mL)', nameTextStyle: { color: CHART_TICK } },
+        xAxis: { name: `Temperatura (${tLabel()})`, nameTextStyle: { color: CHART_TICK } },
+        series: [
+          { name: 'Propano', type: 'line', data: toPairs(propCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Isobutano', type: 'line', data: toPairs(isobCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Mezcla', type: 'line', data: toPairs(mixCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
+          { name: 'Actual', type: 'scatter', data: [[convertT(tempC), dens || 0]], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
+        ],
+      }, true);
     }
-    chart.update('none');
   }
 
   gSlider.oninput = update;
@@ -174,6 +202,9 @@ export function mount(container: HTMLElement) {
     update();
   };
 
+  const ro = new ResizeObserver(() => chart.resize());
+  ro.observe(chartDom);
+
   // --- Info Overlay & Carousel Logic ---
   const btnInfo = container.querySelector('#btn-info') as HTMLElement;
   const btnClose = container.querySelector('#btn-close') as HTMLElement;
@@ -211,5 +242,5 @@ export function mount(container: HTMLElement) {
 
   update();
 
-  return () => { chart.destroy(); };
+  return () => { ro.disconnect(); chart.dispose(); };
 }

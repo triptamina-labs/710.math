@@ -414,6 +414,11 @@ input[type="range"]::-webkit-slider-thumb:hover {
   aspect-ratio: 16 / 9;
 }
 
+.chart-container > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+
 /* --- Legend Stratified --- */
 .legend-bar {
   margin-top: 1.5rem;

@@ -92,7 +92,7 @@ export function mount(container: HTMLElement) {
       name: 'Concentración relativa (%)',
       nameTextStyle: { color: TICK_COLOR, fontSize: 11 },
       min: 0,
-      max: 100,
+      max: 105,
       splitLine: { lineStyle: { color: GRID_COLOR } },
       axisLabel: { color: TICK_COLOR, fontSize: 10 },
     },

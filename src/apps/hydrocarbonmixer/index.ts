@@ -32,14 +32,8 @@ export function mount(container: HTMLElement) {
   chart.setOption({
     animation: true,
     animationDuration: 200,
-    grid: { left: 55, right: 20, top: 40, bottom: 40 },
-    legend: {
-      show: true,
-      top: 0,
-      textStyle: { color: CHART_TICK, fontSize: 10 },
-      itemWidth: 10,
-      itemHeight: 10,
-    },
+    grid: { left: 55, right: 20, top: 20, bottom: 40 },
+    legend: { show: false },
     tooltip: {
       ...TOOLTIP_STYLE,
       trigger: 'item',

@@ -97,11 +97,14 @@ export function mount(container: HTMLElement) {
 
   const hiddenSeries = new Set<string>();
   const legendPointsStack = container.querySelector('.legend-stack:last-child') as HTMLElement;
+  let lastTab: 'vapor' | 'density' = 'vapor';
 
   function update() {
     const xProp = parseFloat(gSlider.value) / 100;
     const tempC = parseFloat(tSlider.value);
     const mixColor = blendColor(ISOBUTANE_COLOR, PROPANE_COLOR, xProp);
+    const tabChanged = currentTab !== lastTab;
+    lastTab = currentTab;
     
     container.querySelector('#g-slider-val')!.textContent = `${Math.round(xProp * 100)} %`;
     
@@ -151,10 +154,10 @@ export function mount(container: HTMLElement) {
           { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 14, itemStyle: { color: CHART_TICK } },
           { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
-          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: mixColor } },
-          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
+          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: mixColor }, animation: false },
+          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10, animation: false },
         ],
-      }, { replaceMerge: ['series'] });
+      }, tabChanged ? { replaceMerge: ['series'] } : undefined);
     } else {
       legendPointsStack.style.display = 'none';
       const ts = chem.linspace(-50, 100, 150);
@@ -169,9 +172,9 @@ export function mount(container: HTMLElement) {
           { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
-          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), dens || 0]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
+          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), dens || 0]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10, animation: false },
         ],
-      }, { replaceMerge: ['series'] });
+      }, tabChanged ? { replaceMerge: ['series'] } : undefined);
     }
   }
 

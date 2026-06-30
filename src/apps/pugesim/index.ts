@@ -12,7 +12,7 @@ const TOOLTIP_STYLE = {
 const PROPANO_COLOR = '#5b9bf5';
 const BUTANO_COLOR = '#f0a45d';
 const DANGER_COLOR = 'rgba(239, 68, 68, 0.07)';
-const SAFE_COLOR = 'rgba(52, 211, 153, 0.08)';
+const SAFE_COLOR = 'rgba(166, 211, 52, 0.08)';
 const IDEAL_COLOR = 'rgba(52, 211, 153, 0.18)';
 const GRID_COLOR = 'rgba(255, 255, 255, 0.06)';
 const TICK_COLOR = '#8b8d94';
@@ -155,8 +155,8 @@ export function mount(container: HTMLElement) {
       silent: true,
       data: [
         [{ yAxis: 500, itemStyle: { color: DANGER_COLOR } }, { yAxis: 'max' }],
-        [{ yAxis: 200, itemStyle: { color: IDEAL_COLOR } }, { yAxis: 500 }],
-        [{ yAxis: 0, itemStyle: { color: SAFE_COLOR } }, { yAxis: 200 }],
+        [{ yAxis: 200, itemStyle: { color: SAFE_COLOR} }, { yAxis: 500 }],
+        [{ yAxis: 0, itemStyle: { color: IDEAL_COLOR } }, { yAxis: 200 }],
       ] as any[],
     };
 

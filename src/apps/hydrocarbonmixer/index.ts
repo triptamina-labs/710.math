@@ -169,9 +169,9 @@ export function mount(container: HTMLElement) {
     } else {
       legendPointsStack.style.display = 'none';
       const ts = chem.linspace(-50, 100, 150);
-      const propCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) ?? 0 }));
-      const isobCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) ?? 0 }));
-      const mixCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) ?? 0 }));
+      const propCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+      const isobCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+      const mixCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) })).filter(p => p.y != null) as { x: number; y: number }[];
 
       chart.setOption({
         yAxis: { name: 'Densidad (g/mL)', nameTextStyle: { color: CHART_TICK } },

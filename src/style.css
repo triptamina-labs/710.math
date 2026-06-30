@@ -466,6 +466,20 @@ input[type="range"]::-webkit-slider-thumb:hover {
   white-space: nowrap;
 }
 
+.legend-toggle {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.legend-toggle.off {
+  opacity: 0.35;
+}
+
+.legend-toggle.off .legend-line,
+.legend-toggle.off .legend-marker {
+  opacity: 0.4;
+}
+
 .legend-line {
   flex-shrink: 0; width: 28px; height: 0; border-bottom-width: 2px; border-bottom-style: solid; border-color: inherit;
 }

@@ -41,6 +41,15 @@ export function mount(container: HTMLElement) {
   const DASHED = [6, 4] as const;
   const DOTTED = [2, 4] as const;
 
+  const lineTypes: Record<string, 'solid' | 'dashed' | 'dotted'> = {
+    'THCA': 'dashed',
+    'THC': 'solid',
+    'CBN': 'dotted',
+    'CBDA': 'dashed',
+    'CBD': 'solid',
+    'CBD deg.': 'dotted',
+  };
+
   const baseSeries = (name: string, color: string, width: number, dash?: readonly number[]) => ({
     name,
     type: 'line' as const,
@@ -71,8 +80,10 @@ export function mount(container: HTMLElement) {
         for (const p of params) {
           const val = p.value?.[1];
           if (val == null) continue;
+          const lt = lineTypes[p.seriesName] || 'solid';
+          const borderStyle = lt === 'solid' ? 'solid' : 'dashed';
           html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0">`;
-          html += `<span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span>`;
+          html += `<span style="width:16px;height:0;border-bottom:2px ${borderStyle} ${p.color};display:inline-block"></span>`;
           html += `<span>${p.seriesName}: ${val.toFixed(1)} %</span></div>`;
         }
         return html;
@@ -136,18 +147,25 @@ export function mount(container: HTMLElement) {
     const showTHC = ratioTHC > 1;
     const showCBD = ratioTHC < 99;
 
-    const seriesUpdate: any[] = [
-      { data: showTHC ? toPairs(result.t_min, result.THCA) : [] },
-      { data: showTHC ? toPairs(result.t_min, result.THC) : [] },
-      { data: showTHC ? toPairs(result.t_min, result.CBN) : [] },
-      { data: showCBD ? toPairs(result.t_min, result.CBDA) : [] },
-      { data: showCBD ? toPairs(result.t_min, result.CBD) : [] },
-      { data: showCBD ? toPairs(result.t_min, result.CBD_DEG) : [] },
+    const seriesNames = ['THCA', 'THC', 'CBN', 'CBDA', 'CBD', 'CBD deg.'];
+    const seriesData = [
+      toPairs(result.t_min, result.THCA),
+      toPairs(result.t_min, result.THC),
+      toPairs(result.t_min, result.CBN),
+      toPairs(result.t_min, result.CBDA),
+      toPairs(result.t_min, result.CBD),
+      toPairs(result.t_min, result.CBD_DEG),
     ];
+    const ratioVisible = [showTHC, showTHC, showTHC, showCBD, showCBD, showCBD];
+
+    const seriesUpdate: any[] = seriesNames.map((name, i) => ({
+      data: (ratioVisible[i] && !hiddenSeries.has(name)) ? seriesData[i] : [],
+    }));
 
     // Add markPoint for max THC/CBD
-    if (result.maxTHC && showTHC) {
+    if (result.maxTHC && showTHC && !hiddenSeries.has('THC')) {
       seriesUpdate[1].markPoint = {
+        animation: false,
         data: [{ coord: [result.maxTHC.t_min, result.maxTHC.value], symbol: 'circle', symbolSize: 12, itemStyle: { color: COLORS.THC, borderColor: '#18181b', borderWidth: 2 } }],
         label: { show: false },
       };
@@ -155,8 +173,9 @@ export function mount(container: HTMLElement) {
       seriesUpdate[1].markPoint = { data: [] };
     }
 
-    if (result.maxCBD && showCBD) {
+    if (result.maxCBD && showCBD && !hiddenSeries.has('CBD')) {
       seriesUpdate[4].markPoint = {
+        animation: false,
         data: [{ coord: [result.maxCBD.t_min, result.maxCBD.value], symbol: 'circle', symbolSize: 12, itemStyle: { color: COLORS.CBD, borderColor: '#18181b', borderWidth: 2 } }],
         label: { show: false },
       };
@@ -171,14 +190,14 @@ export function mount(container: HTMLElement) {
     const maxThcLabel = container.querySelector('#max-thc-label') as HTMLElement;
     const maxCbdLabel = container.querySelector('#max-cbd-label') as HTMLElement;
 
-    if (result.maxTHC && showTHC) {
+    if (result.maxTHC && showTHC && !hiddenSeries.has('THC')) {
       maxThcValue.textContent = `${result.maxTHC.t_min.toFixed(0)} min → ${result.maxTHC.value.toFixed(1)} %`;
       maxThcLabel.style.display = 'flex';
     } else {
       maxThcLabel.style.display = 'none';
     }
 
-    if (result.maxCBD && showCBD) {
+    if (result.maxCBD && showCBD && !hiddenSeries.has('CBD')) {
       maxCbdValue.textContent = `${result.maxCBD.t_min.toFixed(0)} min → ${result.maxCBD.value.toFixed(1)} %`;
       maxCbdLabel.style.display = 'flex';
     } else {
@@ -199,6 +218,22 @@ export function mount(container: HTMLElement) {
 
   const ro = new ResizeObserver(() => chart.resize());
   ro.observe(chartDom);
+
+  // Legend toggle
+  const hiddenSeries = new Set<string>();
+  container.querySelectorAll<HTMLElement>('.legend-toggle').forEach(el => {
+    el.onclick = () => {
+      const name = el.dataset.series!;
+      if (hiddenSeries.has(name)) {
+        hiddenSeries.delete(name);
+        el.classList.remove('off');
+      } else {
+        hiddenSeries.add(name);
+        el.classList.add('off');
+      }
+      update();
+    };
+  });
 
   update();
 

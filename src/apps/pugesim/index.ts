@@ -194,10 +194,10 @@ export function mount(container: HTMLElement) {
     // Vertical markLines at crossing points
     const verticalLines: any[] = [];
     if (tProp !== null) {
-      verticalLines.push({ xAxis: tProp, lineStyle: { color: PROPANO_COLOR, type: 'dashed', width: 1 } });
+      verticalLines.push({ xAxis: tProp, lineStyle: { color: PROPANO_COLOR, type: 'dashed', width: 1 }, label: { show: false } });
     }
     if (tBut !== null) {
-      verticalLines.push({ xAxis: tBut, lineStyle: { color: BUTANO_COLOR, type: 'dashed', width: 1 } });
+      verticalLines.push({ xAxis: tBut, lineStyle: { color: BUTANO_COLOR, type: 'dashed', width: 1 }, label: { show: false } });
     }
 
     chart.setOption({

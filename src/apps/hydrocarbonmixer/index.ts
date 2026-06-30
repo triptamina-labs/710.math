@@ -1,8 +1,6 @@
-import { Chart, registerables } from 'chart.js';
+import { Chart } from 'chart.js';
 import * as chem from './chemistry';
 import { mixerTemplate } from './template';
-
-Chart.register(...registerables);
 
 const MIX_LINE = '#5b9bf5';
 const PROPANE_COLOR = 'rgba(239, 68, 68, 0.4)';

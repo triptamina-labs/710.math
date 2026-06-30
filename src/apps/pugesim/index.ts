@@ -1,7 +1,5 @@
-import { Chart, registerables } from 'chart.js';
+import { Chart } from 'chart.js';
 import { pugesimTemplate } from './template';
-
-Chart.register(...registerables);
 
 const PROPANO_COLOR = '#5b9bf5';
 const BUTANO_COLOR = '#f0a45d';
@@ -44,14 +42,6 @@ export function mount(container: HTMLElement) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#1e2027',
-          titleColor: '#e4e5e7',
-          bodyColor: '#8b8d94',
-          borderColor: '#2a2d35',
-          borderWidth: 1,
-          padding: 10,
-          cornerRadius: 6,
-          displayColors: true,
           callbacks: {
             title(items) {
               const h = items[0]?.parsed?.x ?? 0;

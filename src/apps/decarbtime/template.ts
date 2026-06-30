@@ -55,8 +55,8 @@ export const decarbTemplate = `
           </div>
           <div class="legend-stack">
             <div class="legend-stack-title">Activo</div>
-            <div class="legend-item"><span class="legend-line solid thick" style="border-color: #27ae60"></span> <span>THC</span></div>
-            <div class="legend-item"><span class="legend-line solid thick" style="border-color: #2980b9"></span> <span>CBD</span></div>
+            <div class="legend-item"><span class="legend-line thick" style="border-color: #27ae60"></span> <span>THC</span></div>
+            <div class="legend-item"><span class="legend-line thick" style="border-color: #2980b9"></span> <span>CBD</span></div>
           </div>
           <div class="legend-stack">
             <div class="legend-stack-title">Degradado</div>

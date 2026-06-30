@@ -30,7 +30,7 @@ export const mixerTemplate = `
       </div>
     </div>
     
-    <div class="card info-card vapor-stats-card">
+    <div class="card stats-card">
       <div class="stat-group">
         <span class="label-text">Presión en tanque</span>
         <div class="reading-row">

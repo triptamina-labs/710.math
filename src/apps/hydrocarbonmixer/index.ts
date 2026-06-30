@@ -12,9 +12,18 @@ const TOOLTIP_STYLE = {
 
 const EMERGENCY_SYMBOL = 'path://M12 2C12 2 14.5 8.5 22 12C14.5 15.5 12 22 12 22C12 22 9.5 15.5 2 12C9.5 8.5 12 2 12 2Z';
 
-const MIX_LINE = '#5b9bf5';
-const PROPANE_COLOR = 'rgba(239, 68, 68, 0.4)';
-const ISOBUTANE_COLOR = 'rgba(59, 130, 246, 0.4)';
+const PROPANE_COLOR = '#5b9bf5';
+const ISOBUTANE_COLOR = '#f0a45d';
+
+function blendColor(hex1: string, hex2: string, t: number): string {
+  const parse = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const [r1, g1, b1] = parse(hex1);
+  const [r2, g2, b2] = parse(hex2);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const g = Math.round(g1 + (g2 - g1) * t);
+  const b = Math.round(b1 + (b2 - b1) * t);
+  return `rgb(${r}, ${g}, ${b})`;
+}
 const CHART_TICK = '#8b8d94';
 const CHART_GRID = 'rgba(255, 255, 255, 0.06)';
 const CHART_AXIS_BORDER = '#3f3f46';
@@ -92,6 +101,7 @@ export function mount(container: HTMLElement) {
   function update() {
     const xProp = parseFloat(gSlider.value) / 100;
     const tempC = parseFloat(tSlider.value);
+    const mixColor = blendColor(ISOBUTANE_COLOR, PROPANE_COLOR, xProp);
     
     container.querySelector('#g-slider-val')!.textContent = `${Math.round(xProp * 100)} %`;
     
@@ -140,8 +150,8 @@ export function mount(container: HTMLElement) {
           { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 14, itemStyle: { color: CHART_TICK } },
-          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
-          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: MIX_LINE } },
+          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
+          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: mixColor } },
           { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
       }, { replaceMerge: ['series'] });
@@ -158,7 +168,7 @@ export function mount(container: HTMLElement) {
         series: [
           { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
-          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
+          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
           { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), dens || 0]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
       }, { replaceMerge: ['series'] });

@@ -112,6 +112,14 @@ export function mount(container: HTMLElement) {
                   (1 - xProp) * chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, tempC);
     const dens = chem.mixLiquidDensity(xProp, tempC);
     const crit = chem.mixCritical(xProp);
+    const critC = crit.Tc - 273.15;
+    const sliderMax = Math.floor(critC);
+    if (parseInt(tSlider.max) !== sliderMax) {
+      tSlider.max = String(sliderMax);
+      if (parseFloat(tSlider.value) > sliderMax) {
+        tSlider.value = String(sliderMax);
+      }
+    }
 
     const pConverted = convertP(pBar);
     container.querySelector('#tank-psi')!.textContent = `${pConverted.toFixed(pUnit === 'psi' ? 1 : 2)} ${pUnit}`;
@@ -123,7 +131,7 @@ export function mount(container: HTMLElement) {
     container.querySelector('#tank-secondary')!.textContent = secondaryParts[0] || '';
 
     container.querySelector('#mix-dens')!.textContent = dens ? `${dens.toFixed(4)} g/mL` : '—';
-    container.querySelector('#crit-mix')!.textContent = `${convertT(crit.Tc - 273.15).toFixed(1)} ${tLabel()} · ${convertP(crit.Pc).toFixed(1)} ${pUnit}`;
+    container.querySelector('#crit-mix')!.textContent = `${convertT(critC).toFixed(1)} ${tLabel()} · ${convertP(crit.Pc).toFixed(1)} ${pUnit}`;
 
     const badge = container.querySelector('#safety-badge') as HTMLElement;
     const pPsi = pBar * 14.5038;
@@ -154,7 +162,7 @@ export function mount(container: HTMLElement) {
           { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 14, itemStyle: { color: CHART_TICK } },
           { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
-          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: mixColor }, animation: false },
+          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: mixColor }, animation: true },
           { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10, animation: false },
         ],
       }, tabChanged ? { replaceMerge: ['series'] } : undefined);

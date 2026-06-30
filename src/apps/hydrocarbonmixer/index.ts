@@ -140,7 +140,7 @@ export function mount(container: HTMLElement) {
           { name: 'Pc Mezcla', type: 'scatter', data: [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]], symbol: 'star', symbolSize: 14, itemStyle: { color: MIX_LINE } },
           { name: 'Actual', type: 'scatter', data: [[convertT(tempC), pConverted]], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
-      }, true);
+      });
     } else {
       const ts = chem.linspace(-50, 100, 150);
       const propCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) ?? 0 }));
@@ -156,7 +156,7 @@ export function mount(container: HTMLElement) {
           { name: 'Mezcla', type: 'line', data: toPairs(mixCurve), smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
           { name: 'Actual', type: 'scatter', data: [[convertT(tempC), dens || 0]], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
-      }, true);
+      });
     }
   }
 

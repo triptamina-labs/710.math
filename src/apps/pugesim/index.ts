@@ -40,7 +40,6 @@ export function mount(container: HTMLElement) {
     tooltip: {
       ...TOOLTIP_STYLE,
       trigger: 'axis',
-      axisPointer: { type: 'cross', lineStyle: { color: 'rgba(255,255,255,0.1)' } },
       formatter(params: any) {
         const h = params[0]?.value?.[0] ?? 0;
         const hrs = Math.floor(h);

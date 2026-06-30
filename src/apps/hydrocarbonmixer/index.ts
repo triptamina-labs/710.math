@@ -113,9 +113,7 @@ export function mount(container: HTMLElement) {
     const dens = chem.mixLiquidDensity(xProp, tempC);
     const crit = chem.mixCritical(xProp);
     const critC = crit.Tc - 273.15;
-    const propC = chem.PROPANE_CRIT.Tc - 273.15;
-    const isobC = chem.ISOBUTANE_CRIT.Tc - 273.15;
-    const sliderMax = Math.floor(Math.min(propC, isobC, critC));
+    const sliderMax = Math.floor(critC);
     if (parseInt(tSlider.max) !== sliderMax) {
       tSlider.max = String(sliderMax);
       if (parseFloat(tSlider.value) > sliderMax) {

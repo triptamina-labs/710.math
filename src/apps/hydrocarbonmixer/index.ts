@@ -47,8 +47,10 @@ export function mount(container: HTMLElement) {
         const x = params.value?.[0];
         const y = params.value?.[1];
         if (x == null || y == null) return '';
+        const xLabel = currentTab === 'vapor' ? `Temp: ${Number(x).toFixed(1)} ${tLabel()}` : `Temp: ${Number(x).toFixed(1)} ${tLabel()}`;
+        const yLabel = currentTab === 'vapor' ? `Presión: ${Number(y).toFixed(2)} ${pUnit}` : `Densidad: ${Number(y).toFixed(4)} g/mL`;
         return `<div style="font-weight:600;margin-bottom:4px">${params.seriesName}</div>` +
-          `<div>x: ${Number(x).toFixed(1)}</div><div>y: ${Number(y).toFixed(2)}</div>`;
+          `<div>${xLabel}</div><div>${yLabel}</div>`;
       },
     },
     xAxis: {

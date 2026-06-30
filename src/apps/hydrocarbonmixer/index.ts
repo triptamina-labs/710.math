@@ -10,6 +10,8 @@ const TOOLTIP_STYLE = {
   extraCssText: 'border-radius: 6px; padding: 10px;',
 } as const;
 
+const EMERGENCY_SYMBOL = 'path://M12 2C12 2 14.5 8.5 22 12C14.5 15.5 12 22 12 22C12 22 9.5 15.5 2 12C9.5 8.5 12 2 12 2Z';
+
 const MIX_LINE = '#5b9bf5';
 const PROPANE_COLOR = 'rgba(239, 68, 68, 0.4)';
 const ISOBUTANE_COLOR = 'rgba(59, 130, 246, 0.4)';
@@ -137,9 +139,9 @@ export function mount(container: HTMLElement) {
         series: [
           { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
           { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
-          { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: 'diamond', symbolSize: 10, itemStyle: { color: CHART_TICK } },
+          { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 14, itemStyle: { color: CHART_TICK } },
           { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: MIX_LINE, width: 3 }, itemStyle: { color: MIX_LINE }, emphasis: { disabled: true } },
-          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: 'star', symbolSize: 14, itemStyle: { color: MIX_LINE } },
+          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: MIX_LINE } },
           { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10 },
         ],
       }, { replaceMerge: ['series'] });

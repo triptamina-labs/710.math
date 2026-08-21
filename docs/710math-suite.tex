@@ -1,0 +1,291 @@
+% =====================================================================
+%  710.math — Suite de Simulación Termoquímica (Documento Integral)
+%  Documento Técnico Extendido  \textperiodcentered{}  Tripta Labs Co.
+%
+%  Compilar:  tectonic 710math-suite.tex
+%  Documento LIBRO que anida los tres capítulos completos de la suite:
+%    Capítulos 2-4 = contenido íntegro de DecarbTime, DabPurge y
+%    HydrocarbonMixer (reutilizado de los documentos individuales).
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, justification=raggedright,
+  singlelinecheck=false, format=plain}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=3em
+
+\sisetup{detect-all, locale=FR}
+
+\definecolor{cinza}{HTML}{4A5D6B}
+\definecolor{accent}{HTML}{1E2A38}
+\definecolor{steel}{HTML}{2C5F7C}
+\definecolor{softred}{HTML}{B0413E}
+\definecolor{greenac}{HTML}{2E7D5B}
+\definecolor{gold}{HTML}{C9A227}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{cinza}{Tripta Labs Co. \textperiodcentered{} 710.math}}
+\fancyhead[R]{\small\textcolor{cinza}{\textbf{Doc. Integral} \textperiodcentered{} \leftmark}}
+\fancyfoot[C]{\small\textcolor{cinza}{Página \thepage\ de \pageref{LastPage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\pgfplotsset{
+  dbbox/.style={width=0.9\linewidth, height=6.2cm,
+    grid=major, grid style={gray!25}, every axis plot/.append style={thick},
+    legend style={font=\footnotesize, draw=gray!40},
+    tick label style={font=\footnotesize}}
+}
+
+\begin{document}
+
+% ======================= PORTADA =======================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.0cm}
+{\color{accent}\rule{\linewidth}{1.2pt}}\\[0.6em]
+{\color{cinza}\rule{\linewidth}{0.4pt}}
+\vspace{2.0cm}
+{\LARGE\bfseries\color{accent} Documento Técnico Integral}\\[0.3em]
+{\Huge\bfseries 710.math}\\[0.4em]
+{\Large Suite de simulación termoquímica para el procesamiento de cannabis}\\[1.4em]
+{\large\color{cinza} DecarbTime \textperiodcentered{} DabPurge \textperiodcentered{} HydrocarbonMixer\\[0.3em]
+Fundamentos matemáticos y químicos de la suite completa}
+
+\vspace{1.6cm}
+{\color{accent}\rule{0.4\linewidth}{0.6pt}}
+\begin{tabular}{ll}
+\toprule
+\textbf{Suite}       & 710.math \textperiodcentered{} Ecosistema digital de simulación \\
+\textbf{Módulos}     & DecarbTime, DabPurge, HydrocarbonMixer \\
+\textbf{Dominio}     & Post-procesamiento de extractos de cannabis \\
+\textbf{Implementación} & \texttt{src/apps/} (Vite + TypeScript) \\
+\textbf{Desarrollador} & Tripta Labs Co. \\
+\bottomrule
+\end{tabular}
+\vspace{1.5cm}
+{\color{accent}\rule{0.4\linewidth}{0.6pt}}
+{\footnotesize\color{cinza} Versión 1.0 \textperiodcentered{} Documento técnico interno \textperiodcentered{} Las figuras se derivan de los
+resultados numéricos de los propios módulos.}
+\vfill
+\end{center}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+% ======================= RESUMEN =======================
+\begin{abstract}
+\noindent El presente documento integra, en un solo volumen, el fundamento matemático y
+químico de la suite \textbf{710.math}, un ecosistema de simulación diseñado para el
+post-procesamiento de extractos de cannabis. Se desarrollan en extenso los tres módulos
+que componen la cadena del proceso: \textbf{DecarbTime} (activación térmica de
+cannabinoides), \textbf{DabPurge} (reducción de solventes residuales por vacío) y
+\textbf{HydrocarbonMixer} (caracterización termodinámica de mezclas de solventes). Cada
+capítulo expone de forma completa sus ecuaciones constitutivas (cinética de Arrhenius con
+Runge--Kutta; difusión de Fick con equilibrio de Flory--Huggins; relaciones de Antoine,
+Raoult, Rackett y Kay), sus resultados de referencia y sus supuestos. Un capítulo
+transversal discute la integración de los tres módulos y la sinergia operativa entre
+ellos. Todas las figuras se generan con los datos reales de los simuladores.
+
+\medskip
+\noindent\textbf{Palabras clave:} simulación termoquímica, descarboxilación, purga de
+solventes, termodinámica de mezclas, cinética química, procesamiento de cannabis.
+\end{abstract}
+
+\vspace{0.5em}
+
+% ======================= NOMENCLATURA =======================
+\section*{Nomenclatura}
+\addcontentsline{toc}{chapter}{Nomenclatura}
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Unidades} \\
+\midrule
+$T$         & Temperatura del sistema & $\si{\celsius}$ \\
+$T_K$       & Temperatura absoluta ($T+273.15$) & $\si{K}$ \\
+$R$         & Constante de los gases & variable \\
+$k$, $A$, $E_a$ & Constante, factor pre-exponencial, energía de activación & $\si{min^{-1}}$, $\si{J/mol}$ \\
+$P_{sat}$   & Presión de vapor saturado & kPa / bar / psi \\
+$P_{vac}$   & Presión de vacío & $\si{mbar}$ \\
+$a_1$       & Actividad del solvente & --- \\
+$\chi$, $m$ & Parámetros de Flory--Huggins & --- \\
+$D$, $\alpha$ & Difusividad y factor de plastificación & $\si{m^2/s}$, --- \\
+$C_{eq}$    & Concentración de equilibrio & ppm \\
+$V_m$, $\rho$ & Volumen molar y densidad del líquido & $\si{cm^3/mol}$, $\si{g/mL}$ \\
+$T_c$, $P_c$, $Z_{ra}$ & Propiedades críticas y parámetro de Rackett & K, bar, --- \\
+$x_1$       & Fracción molar de propano & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\tableofcontents
+\newpage
+
+% ======================= CAPÍTULO 1: INTRODUCCIÓN =======================
+\chapter{Introducción: la suite como sistema integral}
+\label{ch:intro}
+
+El post-procesamiento de un extracto de cannabis atraviesa etapas termoquímicas
+encadenadas: la \emph{activación} de los ácidos cannabinoides, la \emph{purga} de los
+solventes residuales y la \emph{dosificación} de mezclas de solventes. La suite
+\textbf{710.math} entrega un modelo computacional riguroso para cada una de esas etapas,
+unificadas bajo un mismo entorno de simulación.
+
+\section{Los tres dominios de la suite}
+
+La suite \textbf{710.math} agrupa \emph{tres herramientas de simulación independientes},
+cada una orientada a un dominio distinto del post-procesamiento de extractos. No forman un
+flujo operativo secuencial: son modelos autónomos que comparten un mismo rigor y entorno de
+simulación, y que pueden consultarse por separado o en conjunto:
+
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{DecarbTime} responde a \emph{\textquestiondown{}a qué temperatura y durante cuánto tiempo
+        activar los cannabinoides sin degradarlos?} La etapa que define la potencia del
+        producto final.
+  \item \textbf{DabPurge} responde a \emph{\textquestiondown{}cuánto tiempo de purga en vacío se necesita
+        para reducir el solvente residual al objetivo de pureza?} Asegura la calidad
+        sanitaria del extracto.
+  \item \textbf{HydrocarbonMixer} responde a \emph{\textquestiondown{}qué propiedades tendrá una mezcla de
+        solventes a una composición y temperatura dadas?} Sostiene el dimensionado y la
+        seguridad del proceso de extracción.
+\end{enumerate}
+
+Cada uno de estos dominios se desarrolla en un capítulo propio (capítulos 2, 3 y 4), donde
+se expone de forma autónoma y completa el fundamento de cada modelo.
+
+\section{Estructura del documento}
+
+El presente volumen se organiza en capítulos que desarrollan, en extenso y con el detalle
+completo de cada modelo, el fundamento de la suite:
+
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Capítulo 2} \textbf{DecarbTime}: cinética de la descarboxilación.
+  \item \textbf{Capítulo 3} \textbf{DabPurge}: dinámica de transporte de masa en la purga.
+  \item \textbf{Capítulo 4} \textbf{HydrocarbonMixer}: termodinámica de mezclas.
+  \item \textbf{Capítulo 5} \textbf{Integración}: sinergia entre módulos.
+  \item \textbf{Capítulo 6} \textbf{Conclusiones} generales de la suite.
+\end{itemize}
+
+Cada capítulo de módulo (2, 3 y 4) reproduce \emph{íntegramente} el desarrollo del modelo,
+sus ecuaciones, figuras y supuestos, de modo que puedan leerse de forma autónoma o dentro
+del flujo integrado.
+
+% ======================= CAPÍTULO 2: DECARBTIME =======================
+\chapter{Módulo 1: DecarbTime}
+\label{ch:decarb}
+
+La activación de los ácidos cannabinoides (THCA y CBDA) es la etapa que define la potencia
+del producto final. Este capítulo desarrolla en extenso el modelo cinético completo de la
+descarboxilación, desde su esquema de reacciones hasta los efectos del vacío y la
+oxidación y la optimización por temperatura.
+
+\input{chapters/ch-dc}
+
+% ======================= CAPÍTULO 3: DABPURGE =======================
+\chapter{Módulo 2: DabPurge}
+\label{ch:dabpurge}
+
+La pureza del extracto tras la extracción depende de la reducción de solventes residuales.
+Este capítulo desarrolla en extenso el modelo completo de purga en vacío, acoplando el
+equilibrio termodinámico de sorción (Antoine y Flory--Huggins) con la cinética de difusión
+de Fick plastificante.
+
+\input{chapters/ch-dp}
+
+% ======================= CAPÍTULO 4: HYDROCARBONMIXER =======================
+\chapter{Módulo 3: HydrocarbonMixer}
+\label{ch:hydro}
+
+El dimensionado seguro y eficiente del proceso de extracción requiere conocer las
+propiedades de las mezclas de solventes. Este capítulo desarrolla en extenso el modelo
+termodinámico completo de la mezcla binaria propano--isobutano, basado en Antoine, Raoult,
+Rackett y Kay.
+
+\input{chapters/ch-hm}
+
+% ======================= CAPÍTULO 5: INTEGRACIÓN =======================
+\chapter{Integración de la suite: de la termodinámica al producto}
+\label{ch:integracion}
+
+Los tres módulos, desarrollados en extenso en los capítulos anteriores, no operan
+aisladamente: conforman un flujo continuo en la cadena de post-procesamiento. La
+\emph{dosificación} del solvente (HydrocarbonMixer) define las condiciones de la
+extracción, la \emph{purga} (DabPurge) garantiza la pureza del extracto y la
+\emph{activación} (DecarbTime) asegura su potencia farmacológica.
+
+La tabla~\ref{tab:resumen} sintetiza los tres módulos, su dominio, la base constitutiva y
+su salida principal.
+
+\begin{table}[!ht]
+\centering
+\caption{Resumen de los módulos de la suite 710.math.}
+\label{tab:resumen}
+\small
+\begin{tabular}{p{3.1cm}p{3.4cm}p{4.0cm}p{3.6cm}}
+\toprule
+\textbf{Módulo} & \textbf{Dominio} & \textbf{Núcleo del modelo} & \textbf{Salida principal} \\
+\midrule
+DecarbTime & Activación térmica & Cinética de primer orden + Arrhenius + RK4 & THC/CBD máximo y tiempo óptimo \\
+DabPurge & Reducción de solvente & Fick 1D + Flory--Huggins & Curva ppm(t) y $C_{eq}$ \\
+HydrocarbonMixer & Dosificación de mezclas & Antoine + Raoult + Rackett + Kay & $\rho$, $T_{eb}$ y críticos \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Destaca una lección transversal de la suite: en \textbf{DecarbTime} y \textbf{DabPurge},
+el \emph{estado final} (degradación del THC; solvente residual) fija un límite físico
+independiente del tiempo de proceso. Por ello, el diseño no puede perseguir solo "más
+tiempo" de purga o descarboxilación: primero hay que asegurar que las condiciones
+(temperatura, vacío, oxígeno) permitan alcanzar el objetivo en el equilibrio. Esta es la
+pregunta que HydrocarbonMixer ayuda a responder aguas arriba.
+
+% ======================= CAPÍTULO 6: CONCLUSIONES =======================
+\chapter{Conclusiones generales}
+
+La suite \textbf{710.math} entrega un modelo computacional riguroso y consistente para el
+post-procesamiento de extractos de cannabis, cubriendo las tres etapas críticas de la
+cadena. El desarrollo completo de cada capítulo descansa sobre fundamentos
+físico-químicos clásicos (Arrhenius, Fick, Flory--Huggins, Antoine, Raoult, Rackett y
+Kay) y produce resultados físicamente plausibles a partir de los datos reales de los
+simuladores:
+
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{DecarbTime} (cap.~\ref{ch:decarb}) identifica la ventana óptima de
+        activación (THC máximo y su tiempo), mediada por vacío y oxígeno, y cuantifica la
+        competencia entre activación y degradación.
+  \item \textbf{DabPurge} (cap.~\ref{ch:dabpurge}) cuantifica el tiempo de purga y, de
+        forma fundamental, muestra que el solvente residual de equilibrio puede no cumplir
+        el objetivo de pureza si las condiciones termodinámicas no lo permiten.
+  \item \textbf{HydrocarbonMixer} (cap.~\ref{ch:hydro}) caracteriza las mezclas de
+        solventes (volatilidad, densidad, punto de ebullición y críticos) para la
+        dosificación y el diseño seguro.
+\end{itemize}
+
+El valor de la suite reside en su carácter \emph{integral} y en su honestidad predictiva:
+los módulos no solo calculan tiempos y propiedades, sino que señalan los límites físicos
+que orientan las decisiones de proceso en cada etapa de la cadena de valor.
+
+\end{document}
+

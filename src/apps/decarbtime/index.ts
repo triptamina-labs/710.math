@@ -1,6 +1,14 @@
-import { Chart } from 'chart.js';
+import { echarts } from '../../chart-defaults';
 import { runDecarb } from './engine';
 import { decarbTemplate } from './template';
+
+const TOOLTIP_STYLE = {
+  backgroundColor: '#1e2027',
+  borderColor: '#2a2d35',
+  borderWidth: 1,
+  textStyle: { color: '#e4e5e7', fontSize: 12 },
+  extraCssText: 'border-radius: 6px; padding: 10px;',
+} as const;
 
 const COLORS = {
   THCA: '#2ecc71',
@@ -27,87 +35,85 @@ export function mount(container: HTMLElement) {
     ratio_THC: ' %',
   };
 
-  const canvas = container.querySelector('#chart') as HTMLCanvasElement;
-  let maxPoints: { THC: { x: number; y: number } | null; CBD: { x: number; y: number } | null } = {
-    THC: null,
-    CBD: null,
+  const chartDom = container.querySelector('#chart') as HTMLDivElement;
+  const chart = echarts.init(chartDom);
+
+  const DASHED = [6, 4] as const;
+  const DOTTED = [2, 4] as const;
+
+  const lineTypes: Record<string, 'solid' | 'dashed' | 'dotted'> = {
+    'THCA': 'dashed',
+    'THC': 'solid',
+    'CBN': 'dotted',
+    'CBDA': 'dashed',
+    'CBD': 'solid',
+    'CBD deg.': 'dotted',
   };
 
-  const chart = new Chart(canvas, {
-    type: 'line',
-    data: {
-      datasets: [
-        { label: 'THCA', data: [], borderColor: COLORS.THCA, backgroundColor: 'transparent', borderWidth: 2, borderDash: [6, 4], pointRadius: 0, tension: 0.3 },
-        { label: 'THC', data: [], borderColor: COLORS.THC, backgroundColor: 'transparent', borderWidth: 3, pointRadius: 0, tension: 0.3 },
-        { label: 'CBN', data: [], borderColor: COLORS.CBN, backgroundColor: 'transparent', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, tension: 0.3 },
-        { label: 'CBDA', data: [], borderColor: COLORS.CBDA, backgroundColor: 'transparent', borderWidth: 2, borderDash: [6, 4], pointRadius: 0, tension: 0.3 },
-        { label: 'CBD', data: [], borderColor: COLORS.CBD, backgroundColor: 'transparent', borderWidth: 3, pointRadius: 0, tension: 0.3 },
-        { label: 'CBD deg.', data: [], borderColor: COLORS.CBD_DEG, backgroundColor: 'transparent', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, tension: 0.3 },
-      ],
+  const baseSeries = (name: string, color: string, width: number, dash?: readonly number[]) => ({
+    name,
+    type: 'line' as const,
+    data: [] as [number, number][],
+    smooth: 0.3,
+    showSymbol: false,
+    lineStyle: {
+      color,
+      width,
+      type: dash ? ('dashed' as const) : ('solid' as const),
+      dashOffset: dash ? undefined : undefined,
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 150 },
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            title(items) {
-              const m = items[0]?.parsed?.x ?? 0;
-              return `${Math.round(m)} min`;
-            },
-            label(ctx) {
-              return `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)} %`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          type: 'linear',
-          title: { display: true, text: 'Tiempo (minutos)', color: TICK_COLOR, font: { size: 11, weight: 400 } },
-          grid: { color: GRID_COLOR },
-          ticks: { color: TICK_COLOR, font: { size: 10 } },
-          min: 0,
-          max: 150,
-        },
-        y: {
-          type: 'linear',
-          title: { display: true, text: 'Concentración relativa (%)', color: TICK_COLOR, font: { size: 11, weight: 400 } },
-          grid: { color: GRID_COLOR },
-          ticks: { color: TICK_COLOR, font: { size: 10 } },
-          min: 0,
-          max: 105,
-        },
+    itemStyle: { color },
+    emphasis: { disabled: true },
+  });
+
+  chart.setOption({
+    animation: true,
+    animationDuration: 150,
+    grid: { left: 50, right: 20, top: 20, bottom: 40 },
+    tooltip: {
+      ...TOOLTIP_STYLE,
+      trigger: 'axis',
+      axisPointer: { type: 'none' },
+      formatter(params: any) {
+        const m = params[0]?.value?.[0] ?? 0;
+        let html = `<div style="font-weight:600;margin-bottom:4px">${Math.round(m)} min</div>`;
+        for (const p of params) {
+          const val = p.value?.[1];
+          if (val == null) continue;
+          const lt = lineTypes[p.seriesName] || 'solid';
+          const borderStyle = lt === 'solid' ? 'solid' : 'dashed';
+          html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0">`;
+          html += `<span style="width:16px;height:0;border-bottom:2px ${borderStyle} ${p.color};display:inline-block"></span>`;
+          html += `<span>${p.seriesName}: ${val.toFixed(1)} %</span></div>`;
+        }
+        return html;
       },
     },
-    plugins: [
-      {
-        id: 'maxPoints',
-        afterDraw(chart) {
-          if (!maxPoints.THC && !maxPoints.CBD) return;
-          const { ctx, scales } = chart;
-          const xScale = scales['x'];
-          const yScale = scales['y'];
-          for (const [key, pt] of Object.entries(maxPoints)) {
-            if (!pt) continue;
-            const xPx = xScale.getPixelForValue(pt.x);
-            const yPx = yScale.getPixelForValue(pt.y);
-            if (xPx < xScale.left || xPx > xScale.right || yPx < yScale.top || yPx > yScale.bottom) continue;
-            ctx.save();
-            ctx.fillStyle = key === 'THC' ? COLORS.THC : COLORS.CBD;
-            ctx.beginPath();
-            ctx.arc(xPx, yPx, 6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#18181b';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.restore();
-          }
-        },
-      },
+    xAxis: {
+      type: 'value',
+      name: 'Tiempo (minutos)',
+      nameTextStyle: { color: TICK_COLOR, fontSize: 11 },
+      min: 0,
+      max: 150,
+      splitLine: { lineStyle: { color: GRID_COLOR } },
+      axisLabel: { color: TICK_COLOR, fontSize: 10 },
+    },
+    yAxis: {
+      type: 'value',
+      name: 'Concentración relativa (%)',
+      nameTextStyle: { color: TICK_COLOR, fontSize: 11 },
+      min: 0,
+      max: 100,
+      splitLine: { lineStyle: { color: GRID_COLOR } },
+      axisLabel: { color: TICK_COLOR, fontSize: 10 },
+    },
+    series: [
+      { ...baseSeries('THCA', COLORS.THCA, 2, DASHED) },
+      { ...baseSeries('THC', COLORS.THC, 3) },
+      { ...baseSeries('CBN', COLORS.CBN, 2, DOTTED) },
+      { ...baseSeries('CBDA', COLORS.CBDA, 2, DASHED) },
+      { ...baseSeries('CBD', COLORS.CBD, 3) },
+      { ...baseSeries('CBD deg.', COLORS.CBD_DEG, 2, DOTTED) },
     ],
   });
 
@@ -136,44 +142,62 @@ export function mount(container: HTMLElement) {
     const result = runDecarb(input);
     const ratioTHC = input.ratio_THC_percent;
 
-    const toChartData = (t: number[], y: number[]) => t.map((x, i) => ({ x, y: y[i] }));
-
-    (chart.data.datasets[0] as any).data = toChartData(result.t_min, result.THCA);
-    (chart.data.datasets[1] as any).data = toChartData(result.t_min, result.THC);
-    (chart.data.datasets[2] as any).data = toChartData(result.t_min, result.CBN);
-    (chart.data.datasets[3] as any).data = toChartData(result.t_min, result.CBDA);
-    (chart.data.datasets[4] as any).data = toChartData(result.t_min, result.CBD);
-    (chart.data.datasets[5] as any).data = toChartData(result.t_min, result.CBD_DEG);
+    const toPairs = (t: number[], y: number[]): [number, number][] => t.map((x, i) => [x, y[i]]);
 
     const showTHC = ratioTHC > 1;
     const showCBD = ratioTHC < 99;
-    chart.data.datasets[0].hidden = !showTHC;
-    chart.data.datasets[1].hidden = !showTHC;
-    chart.data.datasets[2].hidden = !showTHC;
-    chart.data.datasets[3].hidden = !showCBD;
-    chart.data.datasets[4].hidden = !showCBD;
-    chart.data.datasets[5].hidden = !showCBD;
 
-    maxPoints = {
-      THC: result.maxTHC ? { x: result.maxTHC.t_min, y: result.maxTHC.value } : null,
-      CBD: result.maxCBD ? { x: result.maxCBD.t_min, y: result.maxCBD.value } : null,
-    };
+    const seriesNames = ['THCA', 'THC', 'CBN', 'CBDA', 'CBD', 'CBD deg.'];
+    const seriesData = [
+      toPairs(result.t_min, result.THCA),
+      toPairs(result.t_min, result.THC),
+      toPairs(result.t_min, result.CBN),
+      toPairs(result.t_min, result.CBDA),
+      toPairs(result.t_min, result.CBD),
+      toPairs(result.t_min, result.CBD_DEG),
+    ];
+    const ratioVisible = [showTHC, showTHC, showTHC, showCBD, showCBD, showCBD];
 
-    chart.update();
+    const seriesUpdate: any[] = seriesNames.map((name, i) => ({
+      data: (ratioVisible[i] && !hiddenSeries.has(name)) ? seriesData[i] : [],
+    }));
+
+    // Add markPoint for max THC/CBD
+    if (result.maxTHC && showTHC && !hiddenSeries.has('THC')) {
+      seriesUpdate[1].markPoint = {
+        animation: false,
+        data: [{ coord: [result.maxTHC.t_min, result.maxTHC.value], symbol: 'circle', symbolSize: 12, itemStyle: { color: COLORS.THC, borderColor: '#18181b', borderWidth: 2 } }],
+        label: { show: false },
+      };
+    } else {
+      seriesUpdate[1].markPoint = { data: [] };
+    }
+
+    if (result.maxCBD && showCBD && !hiddenSeries.has('CBD')) {
+      seriesUpdate[4].markPoint = {
+        animation: false,
+        data: [{ coord: [result.maxCBD.t_min, result.maxCBD.value], symbol: 'circle', symbolSize: 12, itemStyle: { color: COLORS.CBD, borderColor: '#18181b', borderWidth: 2 } }],
+        label: { show: false },
+      };
+    } else {
+      seriesUpdate[4].markPoint = { data: [] };
+    }
+
+    chart.setOption({ series: seriesUpdate });
 
     const maxThcValue = container.querySelector('#max-thc-value')!;
     const maxCbdValue = container.querySelector('#max-cbd-value')!;
     const maxThcLabel = container.querySelector('#max-thc-label') as HTMLElement;
     const maxCbdLabel = container.querySelector('#max-cbd-label') as HTMLElement;
 
-    if (result.maxTHC && showTHC) {
+    if (result.maxTHC && showTHC && !hiddenSeries.has('THC')) {
       maxThcValue.textContent = `${result.maxTHC.t_min.toFixed(0)} min → ${result.maxTHC.value.toFixed(1)} %`;
       maxThcLabel.style.display = 'flex';
     } else {
       maxThcLabel.style.display = 'none';
     }
 
-    if (result.maxCBD && showCBD) {
+    if (result.maxCBD && showCBD && !hiddenSeries.has('CBD')) {
       maxCbdValue.textContent = `${result.maxCBD.t_min.toFixed(0)} min → ${result.maxCBD.value.toFixed(1)} %`;
       maxCbdLabel.style.display = 'flex';
     } else {
@@ -189,6 +213,25 @@ export function mount(container: HTMLElement) {
       valueSpan.textContent = formatValue(id, parseFloat(slider.value));
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(update, 50);
+    };
+  });
+
+  const ro = new ResizeObserver(() => chart.resize());
+  ro.observe(chartDom);
+
+  // Legend toggle
+  const hiddenSeries = new Set<string>();
+  container.querySelectorAll<HTMLElement>('.legend-toggle').forEach(el => {
+    el.onclick = () => {
+      const name = el.dataset.series!;
+      if (hiddenSeries.has(name)) {
+        hiddenSeries.delete(name);
+        el.classList.remove('off');
+      } else {
+        hiddenSeries.add(name);
+        el.classList.add('off');
+      }
+      update();
     };
   });
 
@@ -231,6 +274,7 @@ export function mount(container: HTMLElement) {
   btnNext.onclick = () => goToSlide(currentSlide + 1);
 
   return () => {
-    chart.destroy();
+    ro.disconnect();
+    chart.dispose();
   };
 }

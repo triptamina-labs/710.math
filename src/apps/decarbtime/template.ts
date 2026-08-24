@@ -42,7 +42,7 @@ export const decarbTemplate = `
 
   <main class="chart-area card">
     <div class="chart-container">
-      <canvas id="chart"></canvas>
+      <div id="chart"></div>
     </div>
     
     <div class="legend-bar legend-decarb">
@@ -50,18 +50,18 @@ export const decarbTemplate = `
         <div class="legend-group">
           <div class="legend-stack">
             <div class="legend-stack-title">Ácido</div>
-            <div class="legend-item"><span class="legend-line dashed" style="border-color: #2ecc71"></span> <span>THCA</span></div>
-            <div class="legend-item"><span class="legend-line dashed" style="border-color: #3498db"></span> <span>CBDA</span></div>
+            <div class="legend-item legend-toggle" data-series="THCA"><span class="legend-line dashed" style="border-color: #2ecc71"></span> <span>THCA</span></div>
+            <div class="legend-item legend-toggle" data-series="CBDA"><span class="legend-line dashed" style="border-color: #3498db"></span> <span>CBDA</span></div>
           </div>
           <div class="legend-stack">
             <div class="legend-stack-title">Activo</div>
-            <div class="legend-item"><span class="legend-line thick" style="border-color: #27ae60"></span> <span>THC</span></div>
-            <div class="legend-item"><span class="legend-line thick" style="border-color: #2980b9"></span> <span>CBD</span></div>
+            <div class="legend-item legend-toggle" data-series="THC"><span class="legend-line thick" style="border-color: #27ae60"></span> <span>THC</span></div>
+            <div class="legend-item legend-toggle" data-series="CBD"><span class="legend-line thick" style="border-color: #2980b9"></span> <span>CBD</span></div>
           </div>
           <div class="legend-stack">
             <div class="legend-stack-title">Degradado</div>
-            <div class="legend-item"><span class="legend-line dotted" style="border-color: #e74c3c"></span> <span>CBN</span></div>
-            <div class="legend-item"><span class="legend-line dotted" style="border-color: #8e44ad"></span> <span>CBD deg.</span></div>
+            <div class="legend-item legend-toggle" data-series="CBN"><span class="legend-line dotted" style="border-color: #e74c3c"></span> <span>CBN</span></div>
+            <div class="legend-item legend-toggle" data-series="CBD deg."><span class="legend-line dotted" style="border-color: #8e44ad"></span> <span>CBD deg.</span></div>
           </div>
         </div>
         

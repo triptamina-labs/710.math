@@ -6,17 +6,17 @@
 }
 
 :root {
-  --bg: #18181b;
-  --surface: #27272a;
+  --bg: #141414;
+  --surface: #111111;
   --surface-hover: #2e2e33;
-  --border: #3f3f46;
+  --border: #444444;
   --border-hover: #52525b;
   --text: #fafafa;
   --text-dim: #a1a1aa;
   --accent: #5b9bf5;
   --accent-danger: #ef4444;
-  --radius: 8px;
-  --radius-sm: 6px;
+  --radius: 4px;
+  --radius-sm: 2px;
   --font-main: 'Inter', system-ui, -apple-system, sans-serif;
   --header-height: 180px;
 }
@@ -414,6 +414,11 @@ input[type="range"]::-webkit-slider-thumb:hover {
   aspect-ratio: 16 / 9;
 }
 
+.chart-container > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+
 /* --- Legend Stratified --- */
 .legend-bar {
   margin-top: 1.5rem;
@@ -459,6 +464,20 @@ input[type="range"]::-webkit-slider-thumb:hover {
   align-items: center; 
   gap: 0.5rem; 
   white-space: nowrap;
+}
+
+.legend-toggle {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.legend-toggle.off {
+  opacity: 0.35;
+}
+
+.legend-toggle.off .legend-line,
+.legend-toggle.off .legend-marker {
+  opacity: 0.4;
 }
 
 .legend-line {

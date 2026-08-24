@@ -54,11 +54,29 @@ export const mixerTemplate = `
 
   <main class="chart-area card">
     <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; background: var(--bg); padding: 4px; border-radius: 8px; width: fit-content;">
-       <button class="tab-btn active" id="btn-tab-vapor">Presión Vapor</button>
+       <button class="tab-btn active" id="btn-tab-vapor">Presión de Vapor</button>
        <button class="tab-btn" id="btn-tab-density">Densidad</button>
     </div>
     <div class="chart-container">
-      <canvas id="chart"></canvas>
+      <div id="chart"></div>
+    </div>
+    <div class="legend-bar">
+      <div class="legend-stacks">
+        <div class="legend-group">
+          <div class="legend-stack">
+            <div class="legend-stack-title">Curvas</div>
+            <div class="legend-item legend-toggle" data-series="Propano"><span class="legend-line dashed" style="border-color: #5b9bf5"></span> <span>Propano</span></div>
+            <div class="legend-item legend-toggle" data-series="Isobutano"><span class="legend-line dashed" style="border-color: #f0a45d"></span> <span>Isobutano</span></div>
+            <div class="legend-item legend-toggle" data-series="Mezcla"><span class="legend-line thick" style="border-color: #5b9bf5"></span> <span>Mezcla</span></div>
+          </div>
+          <div class="legend-stack">
+            <div class="legend-stack-title">Puntos</div>
+            <div class="legend-item legend-toggle" data-series="Pc Gases"><span class="legend-marker" style="background: #8b8d94"></span> <span>Pc Gases</span></div>
+            <div class="legend-item legend-toggle" data-series="Pc Mezcla"><span class="legend-marker" style="background: #5b9bf5"></span> <span>Pc Mezcla</span></div>
+            <div class="legend-item legend-toggle" data-series="Actual"><span class="legend-marker" style="background: #fff"></span> <span>Actual</span></div>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 </div>

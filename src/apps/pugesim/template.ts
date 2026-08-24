@@ -41,7 +41,7 @@ export const pugesimTemplate = `
 
   <main class="chart-area card">
     <div class="chart-container">
-      <canvas id="chart"></canvas>
+      <div id="chart"></div>
     </div>
     
     <div class="legend-bar">

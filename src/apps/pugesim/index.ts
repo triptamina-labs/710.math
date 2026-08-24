@@ -1,12 +1,18 @@
-import { Chart, registerables } from 'chart.js';
+import { echarts } from '../../chart-defaults';
 import { pugesimTemplate } from './template';
 
-Chart.register(...registerables);
+const TOOLTIP_STYLE = {
+  backgroundColor: '#1e2027',
+  borderColor: '#2a2d35',
+  borderWidth: 1,
+  textStyle: { color: '#e4e5e7', fontSize: 12 },
+  extraCssText: 'border-radius: 6px; padding: 10px;',
+} as const;
 
 const PROPANO_COLOR = '#5b9bf5';
 const BUTANO_COLOR = '#f0a45d';
 const DANGER_COLOR = 'rgba(239, 68, 68, 0.07)';
-const SAFE_COLOR = 'rgba(52, 211, 153, 0.08)';
+const SAFE_COLOR = 'rgba(166, 211, 52, 0.08)';
 const IDEAL_COLOR = 'rgba(52, 211, 153, 0.18)';
 const GRID_COLOR = 'rgba(255, 255, 255, 0.06)';
 const TICK_COLOR = '#8b8d94';
@@ -24,153 +30,78 @@ export function mount(container: HTMLElement) {
     C_0_pct: ' %',
   };
 
-  let crossingPoints: { x: number; y: number; color: string; label: string }[] = [];
-  let eqLevels: { y: number; color: string; label: string }[] = [];
+  const chartDom = container.querySelector('#chart') as HTMLDivElement;
+  const chart = echarts.init(chartDom);
 
-  const canvas = container.querySelector('#chart') as HTMLCanvasElement;
-  const chart = new Chart(canvas, {
-    type: 'line',
-    data: {
-      datasets: [
-        { label: 'Propano', data: [], borderColor: PROPANO_COLOR, backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 },
-        { label: 'Isobutano', data: [], borderColor: BUTANO_COLOR, backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 150 },
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: '#1e2027',
-          titleColor: '#e4e5e7',
-          bodyColor: '#8b8d94',
-          borderColor: '#2a2d35',
-          borderWidth: 1,
-          padding: 10,
-          cornerRadius: 6,
-          displayColors: true,
-          callbacks: {
-            title(items) {
-              const h = items[0]?.parsed?.x ?? 0;
-              const hrs = Math.floor(h);
-              const min = Math.round((h - hrs) * 60);
-              return `${hrs}h ${min}m`;
-            },
-            label(ctx) {
-              return `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)} ppm`;
-            }
-          }
-        },
-      },
-      scales: {
-        x: {
-          type: 'linear',
-          title: { display: true, text: 'Tiempo (h)', color: TICK_COLOR, font: { size: 11, weight: 400 } },
-          grid: { color: GRID_COLOR },
-          ticks: { color: TICK_COLOR, font: { size: 10 } },
-        },
-        y: {
-          type: 'logarithmic',
-          title: { display: true, text: 'Concentración (ppm)', color: TICK_COLOR, font: { size: 11, weight: 400 } },
-          grid: { color: GRID_COLOR },
-          ticks: {
-            color: TICK_COLOR,
-            font: { size: 10 },
-            callback(tickValue) {
-              const v = Number(tickValue);
-              if ([1, 10, 100, 500, 1000, 10000, 100000].includes(v)) return v.toLocaleString();
-              return '';
-            }
-          },
-          min: 1,
+  chart.setOption({
+    animation: true,
+    animationDuration: 150,
+    grid: { left: 60, right: 20, top: 20, bottom: 40 },
+    tooltip: {
+      ...TOOLTIP_STYLE,
+      trigger: 'axis',
+      axisPointer: { type: 'none' },
+      formatter(params: any) {
+        const h = params[0]?.value?.[0] ?? 0;
+        const hrs = Math.floor(h);
+        const min = Math.round((h - hrs) * 60);
+        let html = `<div style="font-weight:600;margin-bottom:4px">${hrs}h ${min}m</div>`;
+        for (const p of params) {
+          const val = p.value?.[1];
+          if (val == null) continue;
+          html += `<div style="display:flex;align-items:center;gap:6px;margin:2px 0">`;
+          html += `<span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span>`;
+          html += `<span>${p.seriesName}: ${val.toFixed(1)} ppm</span></div>`;
         }
-      }
-    },
-    plugins: [{
-      id: 'pugesimExtras',
-      beforeDraw(chart) {
-        const { ctx, scales } = chart;
-        const yScale = scales['y'];
-        const xScale = scales['x'];
-        const y500 = yScale.getPixelForValue(500);
-        const y200 = yScale.getPixelForValue(200);
-        const yBottom = yScale.getPixelForValue(yScale.min ?? 1);
-
-        ctx.save();
-        // Colored background zones
-        ctx.fillStyle = DANGER_COLOR;
-        ctx.fillRect(xScale.left, yScale.top, xScale.width, y500 - yScale.top);
-        ctx.fillStyle = SAFE_COLOR;
-        ctx.fillRect(xScale.left, y500, xScale.width, yBottom - y500);
-        ctx.fillStyle = IDEAL_COLOR;
-        ctx.fillRect(xScale.left, y200, xScale.width, yBottom - y200);
-        ctx.restore();
+        return html;
       },
-      afterDraw(chart) {
-        const { ctx, scales } = chart;
-        const yScale = scales['y'];
-        const xScale = scales['x'];
-
-        ctx.save();
-        
-        // Draw Equilibrium dashed lines to the right
-        eqLevels.forEach(eq => {
-          const py = yScale.getPixelForValue(eq.y);
-          if (py < yScale.top || py > yScale.bottom) return;
-
-          ctx.beginPath();
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = eq.color;
-          ctx.lineWidth = 1;
-          ctx.moveTo(xScale.left, py);
-          ctx.lineTo(xScale.right, py);
-          ctx.stroke();
-
-          ctx.setLineDash([]);
-          ctx.fillStyle = eq.color;
-          ctx.font = 'bold 9px Inter';
-          ctx.textAlign = 'right';
-          ctx.fillText(eq.label, xScale.right - 5, py - 5);
-        });
-
-        // Draw Crossing points and vertical lines
-        crossingPoints.forEach(pt => {
-          const px = xScale.getPixelForValue(pt.x);
-          const py = yScale.getPixelForValue(pt.y);
-          if (px < xScale.left || px > xScale.right) return;
-
-          // Vertical line
-          ctx.beginPath();
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = pt.color;
-          ctx.lineWidth = 1;
-          ctx.moveTo(px, yScale.bottom);
-          ctx.lineTo(px, yScale.top);
-          ctx.stroke();
-
-          // Bubble/Dot
-          ctx.setLineDash([]);
-          ctx.beginPath();
-          ctx.arc(px, py, 4, 0, Math.PI * 2);
-          ctx.fillStyle = pt.color;
-          ctx.fill();
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          // Label
-          ctx.font = 'bold 10px Inter';
-          ctx.fillStyle = '#fff';
-          ctx.textAlign = 'right';
-          ctx.fillText(pt.label, px - 8, py + 4);
-        });
-
-        ctx.restore();
-      }
-    }]
+    },
+    xAxis: {
+      type: 'value',
+      name: 'Tiempo (h)',
+      nameTextStyle: { color: TICK_COLOR, fontSize: 11 },
+      min: 0,
+      splitLine: { lineStyle: { color: GRID_COLOR } },
+      axisLabel: { color: TICK_COLOR, fontSize: 10 },
+    },
+    yAxis: {
+      type: 'log',
+      name: 'Concentración (ppm)',
+      nameTextStyle: { color: TICK_COLOR, fontSize: 11 },
+      min: 1,
+      logBase: 10,
+      splitLine: { lineStyle: { color: GRID_COLOR } },
+      axisLabel: {
+        color: TICK_COLOR,
+        fontSize: 10,
+        formatter(val: number) {
+          if ([1, 10, 100, 500, 1000, 10000, 100000].includes(val)) return val.toLocaleString();
+          return '';
+        },
+      },
+    },
+    series: [
+      {
+        name: 'Propano',
+        type: 'line',
+        data: [],
+        smooth: 0.3,
+        showSymbol: false,
+        lineStyle: { color: PROPANO_COLOR, width: 2 },
+        itemStyle: { color: PROPANO_COLOR },
+        emphasis: { disabled: true },
+      },
+      {
+        name: 'Isobutano',
+        type: 'line',
+        data: [],
+        smooth: 0.3,
+        showSymbol: false,
+        lineStyle: { color: BUTANO_COLOR, width: 2 },
+        itemStyle: { color: BUTANO_COLOR },
+        emphasis: { disabled: true },
+      },
+    ],
   });
 
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -211,27 +142,78 @@ export function mount(container: HTMLElement) {
     if (id !== requestId) return;
 
     const [propano, butano] = results;
-    const toChartData = (t: number[], v: number[]) => t.map((x, i) => ({ x, y: v[i] }));
-    
-    (chart.data.datasets[0] as any).data = toChartData(propano.tiempos_h, propano.ppm_promedio);
-    (chart.data.datasets[1] as any).data = toChartData(butano.tiempos_h, butano.ppm_promedio);
+    const toPairs = (t: number[], v: number[]): [number, number][] => t.map((x, i) => [x, v[i]]);
 
     const tProp = findCrossing(propano.tiempos_h, propano.ppm_promedio, 500);
     const tBut = findCrossing(butano.tiempos_h, butano.ppm_promedio, 500);
 
-    // Update crossing details for the plugin
-    crossingPoints = [];
-    if (tProp !== null) crossingPoints.push({ x: tProp, y: 500, color: PROPANO_COLOR, label: `${tProp.toFixed(1)} h` });
-    if (tBut !== null) crossingPoints.push({ x: tBut, y: 500, color: BUTANO_COLOR, label: `${tBut.toFixed(1)} h` });
-
-    eqLevels = [
-      { y: propano.c_eq_ppm, color: PROPANO_COLOR, label: `${propano.c_eq_ppm.toFixed(0)} ppm` },
-      { y: butano.c_eq_ppm, color: BUTANO_COLOR, label: `${butano.c_eq_ppm.toFixed(0)} ppm` }
-    ];
-
     const xMaxInitial = Math.max(24, (tProp ?? 0) * 1.5, (tBut ?? 0) * 1.5);
-    chart.options.scales!['x']!.max = Math.ceil(xMaxInitial / 6) * 6; // Snap to nice grid
-    chart.update('none');
+    const xMax = Math.ceil(xMaxInitial / 6) * 6;
+
+    // Build markArea (danger/safe/ideal zones), markLines (equilibrium), markPoints (crossings)
+    const markArea = {
+      silent: true,
+      data: [
+        [{ yAxis: 500, itemStyle: { color: DANGER_COLOR } }, { yAxis: 'max' }],
+        [{ yAxis: 200, itemStyle: { color: SAFE_COLOR} }, { yAxis: 500 }],
+        [{ yAxis: 0, itemStyle: { color: IDEAL_COLOR } }, { yAxis: 200 }],
+      ] as any[],
+    };
+
+    const markLine = {
+      silent: true,
+      symbol: 'none',
+      lineStyle: { type: 'dashed', width: 1 },
+      label: { position: 'end', fontSize: 9, fontWeight: 'bold' },
+      data: [
+        { yAxis: propano.c_eq_ppm, lineStyle: { color: PROPANO_COLOR }, label: { color: PROPANO_COLOR, formatter: `${propano.c_eq_ppm.toFixed(0)} ppm` } },
+        { yAxis: butano.c_eq_ppm, lineStyle: { color: BUTANO_COLOR }, label: { color: BUTANO_COLOR, formatter: `${butano.c_eq_ppm.toFixed(0)} ppm` } },
+      ] as any[],
+    };
+
+    const crossingData: any[] = [];
+    if (tProp !== null) {
+      crossingData.push({
+        coord: [tProp, 500],
+        symbol: 'circle',
+        symbolSize: 10,
+        itemStyle: { color: PROPANO_COLOR, borderColor: '#fff', borderWidth: 1.5 },
+        label: { show: true, position: 'left', formatter: `${tProp.toFixed(1)} h`, fontSize: 10, fontWeight: 'bold', color: '#fff' },
+      });
+    }
+    if (tBut !== null) {
+      crossingData.push({
+        coord: [tBut, 500],
+        symbol: 'circle',
+        symbolSize: 10,
+        itemStyle: { color: BUTANO_COLOR, borderColor: '#fff', borderWidth: 1.5 },
+        label: { show: true, position: 'left', formatter: `${tBut.toFixed(1)} h`, fontSize: 10, fontWeight: 'bold', color: '#fff' },
+      });
+    }
+
+    // Vertical markLines at crossing points
+    const verticalLines: any[] = [];
+    if (tProp !== null) {
+      verticalLines.push({ xAxis: tProp, lineStyle: { color: PROPANO_COLOR, type: 'dashed', width: 1 }, label: { show: false } });
+    }
+    if (tBut !== null) {
+      verticalLines.push({ xAxis: tBut, lineStyle: { color: BUTANO_COLOR, type: 'dashed', width: 1 }, label: { show: false } });
+    }
+
+    chart.setOption({
+      xAxis: { max: xMax },
+      series: [
+        {
+          data: toPairs(propano.tiempos_h, propano.ppm_promedio),
+          markArea,
+          markLine: { ...markLine, data: [...markLine.data, ...verticalLines] },
+        },
+        {
+          data: toPairs(butano.tiempos_h, butano.ppm_promedio),
+          markPoint: { data: crossingData },
+        },
+      ],
+    });
 
     container.querySelector('#eq_propano')!.textContent = `Eq: ${propano.c_eq_ppm.toFixed(1)} ppm`;
     container.querySelector('#eq_butano')!.textContent = `Eq: ${butano.c_eq_ppm.toFixed(1)} ppm`;
@@ -267,6 +249,9 @@ export function mount(container: HTMLElement) {
       debounceTimer = setTimeout(update, 80);
     };
   });
+
+  const ro = new ResizeObserver(() => chart.resize());
+  ro.observe(chartDom);
 
   update();
 
@@ -307,7 +292,8 @@ export function mount(container: HTMLElement) {
   btnNext.onclick = () => goToSlide(currentSlide + 1);
 
   return () => {
-    chart.destroy();
+    ro.disconnect();
+    chart.dispose();
     worker.terminate();
   };
 }

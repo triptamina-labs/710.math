@@ -1,4 +1,5 @@
 import './style.css';
+import './chart-defaults';
 import { mount as mountDecarb } from './apps/decarbtime';
 import { mount as mountPugesim } from './apps/pugesim';
 import { mount as mountMixer } from './apps/hydrocarbonmixer';

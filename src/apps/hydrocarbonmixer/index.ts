@@ -1,12 +1,29 @@
-import { Chart, registerables } from 'chart.js';
+import { echarts } from '../../chart-defaults';
 import * as chem from './chemistry';
 import { mixerTemplate } from './template';
 
-Chart.register(...registerables);
+const TOOLTIP_STYLE = {
+  backgroundColor: '#1e2027',
+  borderColor: '#2a2d35',
+  borderWidth: 1,
+  textStyle: { color: '#e4e5e7', fontSize: 12 },
+  extraCssText: 'border-radius: 6px; padding: 10px;',
+} as const;
 
-const MIX_LINE = '#5b9bf5';
-const PROPANE_COLOR = 'rgba(239, 68, 68, 0.4)';
-const ISOBUTANE_COLOR = 'rgba(59, 130, 246, 0.4)';
+const EMERGENCY_SYMBOL = 'path://M12 2C12 2 14.5 8.5 22 12C14.5 15.5 12 22 12 22C12 22 9.5 15.5 2 12C9.5 8.5 12 2 12 2Z';
+
+const PROPANE_COLOR = '#5b9bf5';
+const ISOBUTANE_COLOR = '#f0a45d';
+
+function blendColor(hex1: string, hex2: string, t: number): string {
+  const parse = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const [r1, g1, b1] = parse(hex1);
+  const [r2, g2, b2] = parse(hex2);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const g = Math.round(g1 + (g2 - g1) * t);
+  const b = Math.round(b1 + (b2 - b1) * t);
+  return `rgb(${r}, ${g}, ${b})`;
+}
 const CHART_TICK = '#8b8d94';
 const CHART_GRID = 'rgba(255, 255, 255, 0.06)';
 const CHART_AXIS_BORDER = '#3f3f46';
@@ -14,32 +31,46 @@ const CHART_AXIS_BORDER = '#3f3f46';
 export function mount(container: HTMLElement) {
   container.innerHTML = mixerTemplate;
 
-  const canvas = container.querySelector('#chart') as HTMLCanvasElement;
+  const chartDom = container.querySelector('#chart') as HTMLDivElement;
   let currentTab: 'vapor' | 'density' = 'vapor';
   let pUnit: 'bar' | 'psi' | 'kPa' | 'atm' = 'psi';
   let tUnit: 'C' | 'F' | 'K' = 'C';
   let threshCaution = 150;
   let threshDanger = 250;
 
-  const chart = new Chart(canvas, {
-    type: 'scatter',
-    data: { datasets: [] },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 200 },
-      scales: {
-        x: { type: 'linear', grid: { color: CHART_GRID }, ticks: { color: CHART_TICK }, border: { color: CHART_AXIS_BORDER } },
-        y: { type: 'linear', grid: { color: CHART_GRID }, ticks: { color: CHART_TICK }, border: { color: CHART_AXIS_BORDER } }
+  const chart = echarts.init(chartDom);
+
+  chart.setOption({
+    animation: true,
+    animationDuration: 200,
+    grid: { left: 55, right: 20, top: 20, bottom: 40 },
+    legend: { show: false },
+    tooltip: {
+      ...TOOLTIP_STYLE,
+      trigger: 'item',
+      formatter(params: any) {
+        const x = params.value?.[0];
+        const y = params.value?.[1];
+        if (x == null || y == null) return '';
+        const xLabel = currentTab === 'vapor' ? `Temp: ${Number(x).toFixed(1)} ${tLabel()}` : `Temp: ${Number(x).toFixed(1)} ${tLabel()}`;
+        const yLabel = currentTab === 'vapor' ? `Presión: ${Number(y).toFixed(2)} ${pUnit}` : `Densidad: ${Number(y).toFixed(4)} g/mL`;
+        return `<div style="font-weight:600;margin-bottom:4px">${params.seriesName}</div>` +
+          `<div>${xLabel}</div><div>${yLabel}</div>`;
       },
-      plugins: {
-        legend: {
-          display: true,
-          position: 'top',
-          labels: { color: CHART_TICK, font: { size: 10 }, boxWidth: 10, padding: 8, usePointStyle: true }
-        }
-      }
-    }
+    },
+    xAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: CHART_GRID } },
+      axisLabel: { color: CHART_TICK },
+      axisLine: { lineStyle: { color: CHART_AXIS_BORDER } },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: CHART_GRID } },
+      axisLabel: { color: CHART_TICK },
+      axisLine: { lineStyle: { color: CHART_AXIS_BORDER } },
+    },
+    series: [],
   });
 
   const gSlider = container.querySelector('#g-slider') as HTMLInputElement;
@@ -64,9 +95,16 @@ export function mount(container: HTMLElement) {
 
   function tLabel() { return tUnit === 'C' ? '°C' : tUnit === 'F' ? '°F' : 'K'; }
 
+  const hiddenSeries = new Set<string>();
+  const legendPointsStack = container.querySelector('.legend-stack:last-child') as HTMLElement;
+  let lastTab: 'vapor' | 'density' = 'vapor';
+
   function update() {
     const xProp = parseFloat(gSlider.value) / 100;
     const tempC = parseFloat(tSlider.value);
+    const mixColor = blendColor(ISOBUTANE_COLOR, PROPANE_COLOR, xProp);
+    const tabChanged = currentTab !== lastTab;
+    lastTab = currentTab;
     
     container.querySelector('#g-slider-val')!.textContent = `${Math.round(xProp * 100)} %`;
     
@@ -74,6 +112,14 @@ export function mount(container: HTMLElement) {
                   (1 - xProp) * chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, tempC);
     const dens = chem.mixLiquidDensity(xProp, tempC);
     const crit = chem.mixCritical(xProp);
+    const critC = crit.Tc - 273.15;
+    const sliderMax = Math.floor(critC);
+    if (parseInt(tSlider.max) !== sliderMax) {
+      tSlider.max = String(sliderMax);
+      if (parseFloat(tSlider.value) > sliderMax) {
+        tSlider.value = String(sliderMax);
+      }
+    }
 
     const pConverted = convertP(pBar);
     container.querySelector('#tank-psi')!.textContent = `${pConverted.toFixed(pUnit === 'psi' ? 1 : 2)} ${pUnit}`;
@@ -85,7 +131,7 @@ export function mount(container: HTMLElement) {
     container.querySelector('#tank-secondary')!.textContent = secondaryParts[0] || '';
 
     container.querySelector('#mix-dens')!.textContent = dens ? `${dens.toFixed(4)} g/mL` : '—';
-    container.querySelector('#crit-mix')!.textContent = `${convertT(crit.Tc - 273.15).toFixed(1)} ${tLabel()} · ${convertP(crit.Pc).toFixed(1)} ${pUnit}`;
+    container.querySelector('#crit-mix')!.textContent = `${convertT(critC).toFixed(1)} ${tLabel()} · ${convertP(crit.Pc).toFixed(1)} ${pUnit}`;
 
     const badge = container.querySelector('#safety-badge') as HTMLElement;
     const pPsi = pBar * 14.5038;
@@ -97,45 +143,68 @@ export function mount(container: HTMLElement) {
       badge.textContent = 'PELIGRO'; badge.style.backgroundColor = 'rgba(239, 68, 68, 0.1)'; badge.style.color = '#ef4444';
     }
 
+    const toPairs = (arr: { x: number; y: number }[]): [number, number][] => arr.map(p => [p.x, p.y]);
+
+    const isVisible = (name: string) => !hiddenSeries.has(name);
+
     if (currentTab === 'vapor') {
+      legendPointsStack.style.display = '';
       const ts = chem.linspace(-50, 150, 150);
       const propCurve = ts.filter(t => t <= chem.PROPANE_CRIT.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(chem.vaporPressureBar(chem.PROPANE_ANTOINE, t)) }));
       const isobCurve = ts.filter(t => t <= chem.ISOBUTANE_CRIT.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, t)) }));
       const mixCurve = ts.filter(t => t <= crit.Tc - 273.15).map(t => ({ x: convertT(t), y: convertP(xProp * chem.vaporPressureBar(chem.PROPANE_ANTOINE, t) + (1 - xProp) * chem.vaporPressureBar(chem.ISOBUTANE_ANTOINE, t)) }));
-      
-      chart.data.datasets = [
-        { label: 'Propano', data: propCurve, borderColor: PROPANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Isobutano', data: isobCurve, borderColor: ISOBUTANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Pc Gases', data: [
-            { x: convertT(chem.PROPANE_CRIT.Tc - 273.15), y: convertP(chem.PROPANE_CRIT.Pc) },
-            { x: convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), y: convertP(chem.ISOBUTANE_CRIT.Pc) }
-          ], backgroundColor: CHART_TICK, pointRadius: 5, pointStyle: 'rectRot' },
-        { label: 'Mezcla', data: mixCurve, borderColor: MIX_LINE, showLine: true, pointRadius: 0, borderWidth: 3, tension: 0.3 },
-        { label: 'Pc Mezcla', data: [{ x: convertT(crit.Tc - 273.15), y: convertP(crit.Pc) }], backgroundColor: MIX_LINE, pointRadius: 8, pointStyle: 'star' },
-        { label: 'Actual', data: [{ x: convertT(tempC), y: pConverted }], backgroundColor: '#fff', pointRadius: 6, pointStyle: 'circle', order: -1 }
-      ] as any;
-      chart.options.scales!['y']!.title = { display: true, text: `Presión (${pUnit})`, color: CHART_TICK };
-      chart.options.scales!['x']!.title = { display: true, text: `Temperatura (${tLabel()})`, color: CHART_TICK };
+
+      chart.setOption({
+        yAxis: { name: `Presión (${pUnit})`, nameTextStyle: { color: CHART_TICK } },
+        xAxis: { name: `Temperatura (${tLabel()})`, nameTextStyle: { color: CHART_TICK } },
+        series: [
+          { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Pc Gases', type: 'scatter', data: isVisible('Pc Gases') ? [[convertT(chem.PROPANE_CRIT.Tc - 273.15), convertP(chem.PROPANE_CRIT.Pc)], [convertT(chem.ISOBUTANE_CRIT.Tc - 273.15), convertP(chem.ISOBUTANE_CRIT.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 14, itemStyle: { color: CHART_TICK } },
+          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
+          { name: 'Pc Mezcla', type: 'scatter', data: isVisible('Pc Mezcla') ? [[convertT(crit.Tc - 273.15), convertP(crit.Pc)]] : [], symbol: EMERGENCY_SYMBOL, symbolSize: 16, itemStyle: { color: mixColor }, animation: true },
+          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), pConverted]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10, animation: false },
+        ],
+      }, tabChanged ? { replaceMerge: ['series'] } : undefined);
     } else {
+      legendPointsStack.style.display = 'none';
       const ts = chem.linspace(-50, 100, 150);
-      const propCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) }));
-      const isobCurve = ts.map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) }));
-      const mixCurve = ts.map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) }));
-      
-      chart.data.datasets = [
-        { label: 'Propano', data: propCurve, borderColor: PROPANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Isobutano', data: isobCurve, borderColor: ISOBUTANE_COLOR, showLine: true, pointRadius: 0, borderDash: [4, 4], tension: 0.3 },
-        { label: 'Mezcla', data: mixCurve, borderColor: MIX_LINE, showLine: true, pointRadius: 0, borderWidth: 3, tension: 0.3 },
-        { label: 'Actual', data: [{ x: convertT(tempC), y: dens || 0 }], backgroundColor: '#fff', pointRadius: 6, pointStyle: 'circle', order: -1 }
-      ] as any;
-      chart.options.scales!['y']!.title = { display: true, text: 'Densidad (g/mL)', color: CHART_TICK };
-      chart.options.scales!['x']!.title = { display: true, text: `Temperatura (${tLabel()})`, color: CHART_TICK };
+      const propC = chem.PROPANE_CRIT.Tc - 273.15;
+      const isobC = chem.ISOBUTANE_CRIT.Tc - 273.15;
+      const propCurve = ts.filter(t => t <= propC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.PROPANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+      const isobCurve = ts.filter(t => t <= isobC).map(t => ({ x: convertT(t), y: chem.liquidDensity(chem.ISOBUTANE_CRIT, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+      const mixCurve = ts.filter(t => t <= critC).map(t => ({ x: convertT(t), y: chem.mixLiquidDensity(xProp, t) })).filter(p => p.y != null) as { x: number; y: number }[];
+
+      chart.setOption({
+        yAxis: { name: 'Densidad (g/mL)', nameTextStyle: { color: CHART_TICK } },
+        xAxis: { name: `Temperatura (${tLabel()})`, nameTextStyle: { color: CHART_TICK } },
+        series: [
+          { name: 'Propano', type: 'line', data: isVisible('Propano') ? toPairs(propCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: PROPANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: PROPANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Isobutano', type: 'line', data: isVisible('Isobutano') ? toPairs(isobCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: ISOBUTANE_COLOR, width: 2, type: 'dashed' }, itemStyle: { color: ISOBUTANE_COLOR }, emphasis: { disabled: true } },
+          { name: 'Mezcla', type: 'line', data: isVisible('Mezcla') ? toPairs(mixCurve) : [], smooth: 0.3, showSymbol: false, lineStyle: { color: mixColor, width: 3 }, itemStyle: { color: mixColor }, emphasis: { disabled: true } },
+          { name: 'Actual', type: 'scatter', data: isVisible('Actual') ? [[convertT(tempC), dens || 0]] : [], symbol: 'circle', symbolSize: 12, itemStyle: { color: '#fff' }, z: 10, animation: false },
+        ],
+      }, tabChanged ? { replaceMerge: ['series'] } : undefined);
     }
-    chart.update('none');
   }
 
   gSlider.oninput = update;
   tSlider.oninput = update;
+
+  // Legend toggle
+  container.querySelectorAll<HTMLElement>('.legend-toggle').forEach(el => {
+    el.onclick = () => {
+      const name = el.dataset.series!;
+      if (hiddenSeries.has(name)) {
+        hiddenSeries.delete(name);
+        el.classList.remove('off');
+      } else {
+        hiddenSeries.add(name);
+        el.classList.add('off');
+      }
+      update();
+    };
+  });
 
   (container.querySelector('#btn-tab-vapor') as HTMLElement).onclick = (e) => {
     currentTab = 'vapor';
@@ -176,6 +245,9 @@ export function mount(container: HTMLElement) {
     update();
   };
 
+  const ro = new ResizeObserver(() => chart.resize());
+  ro.observe(chartDom);
+
   // --- Info Overlay & Carousel Logic ---
   const btnInfo = container.querySelector('#btn-info') as HTMLElement;
   const btnClose = container.querySelector('#btn-close') as HTMLElement;
@@ -213,5 +285,5 @@ export function mount(container: HTMLElement) {
 
   update();
 
-  return () => { chart.destroy(); };
+  return () => { ro.disconnect(); chart.dispose(); };
 }

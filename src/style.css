@@ -6,17 +6,17 @@
 }
 
 :root {
-  --bg: #18181b;
-  --surface: #27272a;
+  --bg: #141414;
+  --surface: #111111;
   --surface-hover: #2e2e33;
-  --border: #3f3f46;
+  --border: #444444;
   --border-hover: #52525b;
   --text: #fafafa;
   --text-dim: #a1a1aa;
   --accent: #5b9bf5;
   --accent-danger: #ef4444;
-  --radius: 8px;
-  --radius-sm: 6px;
+  --radius: 4px;
+  --radius-sm: 2px;
   --font-main: 'Inter', system-ui, -apple-system, sans-serif;
   --header-height: 180px;
 }
